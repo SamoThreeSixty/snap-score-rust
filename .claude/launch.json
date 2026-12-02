@@ -1,0 +1,11 @@
+{
+    "version": "0.0.1",
+    "configurations": [
+        {
+            "name": "snap-score",
+            "runtimeExecutable": "env",
+            "runtimeArgs": ["SERVER_PORT=8100", "APP_URL=http://localhost:8100", "cargo", "run"],
+            "port": 8100
+        }
+    ]
+}

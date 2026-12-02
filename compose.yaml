@@ -1,0 +1,21 @@
+name: snap-score-rust
+
+services:
+    db:
+        image: postgres:16-alpine
+        environment:
+            # Local development only: the port below is published on loopback.
+            POSTGRES_HOST_AUTH_METHOD: trust
+            POSTGRES_DB: snap_score
+        ports:
+            - '127.0.0.1:54330:5432'
+        volumes:
+            - db-data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U postgres']
+            interval: 2s
+            timeout: 3s
+            retries: 20
+
+volumes:
+    db-data:

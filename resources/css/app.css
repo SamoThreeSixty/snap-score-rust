@@ -1,0 +1,57 @@
+@import 'tailwindcss';
+
+@source '../js';
+
+@source not '../../src';
+@source not '../../storage';
+@source not '../../target';
+
+@theme {
+    --font-sans:
+        'Figtree', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+        'Noto Color Emoji';
+    --font-arcade: 'Orbitron', monospace;
+
+    --color-void: #0a0a0f;
+    --color-surface: #10101e;
+    --color-slate-dark: #1e1e3a;
+    --color-neon-pink: #ff2d78;
+    --color-neon-cyan: #00f5ff;
+    --color-neon-yellow: #ffe600;
+    --color-neon-green: #39ff14;
+    --color-hot-red: #ff3030;
+    --color-dim-white: #7070a0;
+}
+
+@layer base {
+    :root {
+        color-scheme: dark;
+    }
+
+    button:not(:disabled),
+    select {
+        cursor: pointer;
+    }
+}
+
+@utility glow-pink {
+    box-shadow: 0 0 20px rgba(255, 45, 120, 0.4);
+}
+
+@utility glow-pink-strong {
+    box-shadow:
+        0 0 30px rgba(255, 45, 120, 0.5),
+        0 0 60px rgba(255, 45, 120, 0.2);
+}
+
+@utility text-glow-pink {
+    text-shadow:
+        0 0 20px rgba(255, 45, 120, 0.8),
+        0 0 40px rgba(255, 45, 120, 0.4);
+}
+
+@utility text-glow-cyan {
+    text-shadow:
+        0 0 20px rgba(0, 245, 255, 0.8),
+        0 0 40px rgba(0, 245, 255, 0.4);
+}
