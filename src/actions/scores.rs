@@ -2,17 +2,25 @@ use laravel::db;
 use laravel::http::UploadedFile;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 
 use crate::actions::media;
 use crate::models::{Machine, MediaCollection, Score, ScorePolicy, User};
 
-pub async fn submit(machine: &Machine, user: &User, value: i64, proof: UploadedFile) -> laravel::Result<Score> {
+pub async fn submit(
+    machine: &Machine,
+    user: &User,
+    value: i64,
+    proof: UploadedFile,
+    client_uuid: Option<Uuid>,
+) -> laravel::Result<Score> {
     db::transaction(async |_| {
         let score = create!(Score {
             machine: machine,
             user: user,
             score: value,
             validated: false,
+            client_uuid: client_uuid,
         })
         .await?;
 
