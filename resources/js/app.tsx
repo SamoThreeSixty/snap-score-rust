@@ -1,6 +1,12 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { setUpOffline } from '@/offline';
+import { setUpScoreQueue } from '@/scoreQueue';
+
+setUpOffline();
+setUpScoreQueue();
+
 void createInertiaApp({
     serverHead: true,
     progress: {

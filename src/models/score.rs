@@ -1,6 +1,7 @@
 use laravel::auth::{Access, policy};
 use laravel::db::{Builder, Condition};
 use laravel::model::{BelongsTo, Faker, IntoCreate, MorphMany, MorphOne, create, factory, model};
+use laravel::str::Uuid;
 use laravel::time::Timestamp;
 
 use crate::models::{Machine, Media, MediaCollection, User};
@@ -15,6 +16,7 @@ pub struct Score {
     pub validated: bool,
     pub validated_by: Option<i64>,
     pub validated_at: Option<Timestamp>,
+    pub client_uuid: Option<Uuid>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -37,6 +39,12 @@ pub struct Score {
 impl Score {
     pub fn pending_validation() -> Condition {
         Score::validated.eq(false)
+    }
+
+    pub fn submitted_by(user: &User, client_uuid: Uuid) -> Builder<Score> {
+        Score::query()
+            .filter(Score::user_id.eq(user.id))
+            .filter(Score::client_uuid.eq(client_uuid))
     }
 
     pub fn top_scores(query: Builder<Score>) -> Builder<Score> {

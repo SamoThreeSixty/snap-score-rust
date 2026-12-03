@@ -151,6 +151,98 @@ async fn scores_cannot_be_submitted_for_another_locations_machine(app: Applicati
 }
 
 #[laravel::test]
+async fn a_retried_queued_submission_is_stored_once(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("public")?;
+    let player = User::factory().create().await?;
+    let location = Location::factory().create().await?;
+    let machine = machine_at(&location).await?;
+    let client_uuid = "0193a5f2-7c1e-7d4a-9b2f-3e8d6c1a5b90";
+    let submission = [
+        ("machine_id", machine.id.to_string()),
+        ("score", "4200".to_owned()),
+        ("client_uuid", client_uuid.to_owned()),
+    ];
+
+    app.post("/scores")
+        .acting_as(&player)
+        .with_session(playing_at(&location))
+        .attach("proof_image", Attachment::fake_image("proof.png", 4, 4))
+        .form(submission.clone())
+        .await
+        .assert_redirect_to(format!("/scores?machine={}", machine.id));
+
+    // The retry still succeeds after the player has moved on to another location.
+    let elsewhere = Location::factory().create().await?;
+    app.post("/scores")
+        .acting_as(&player)
+        .with_session(playing_at(&elsewhere))
+        .attach("proof_image", Attachment::fake_image("proof.png", 4, 4))
+        .form(submission)
+        .await
+        .assert_redirect_to(format!("/scores?machine={}", machine.id))
+        .assert_session_has("status", "Score submitted and awaiting admin validation.");
+
+    app.assert_database_count("scores", 1).await;
+    app.assert_database_count("media", 1).await;
+    app.assert_database_has(
+        "scores",
+        json!({ "user_id": player.id, "score": 4200, "client_uuid": client_uuid }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn players_can_reuse_each_others_client_uuids(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("public")?;
+    let location = Location::factory().create().await?;
+    let machine = machine_at(&location).await?;
+
+    for player in [User::factory().create().await?, User::factory().create().await?] {
+        app.post("/scores")
+            .acting_as(&player)
+            .with_session(playing_at(&location))
+            .attach("proof_image", Attachment::fake_image("proof.png", 4, 4))
+            .form([
+                ("machine_id", machine.id.to_string()),
+                ("score", "100".to_owned()),
+                ("client_uuid", "0193a5f2-7c1e-7d4a-9b2f-3e8d6c1a5b90".to_owned()),
+            ])
+            .await
+            .assert_redirect_to(format!("/scores?machine={}", machine.id));
+    }
+
+    app.assert_database_count("scores", 2).await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_client_uuid_must_be_a_uuid(app: Application) -> laravel::Result<()> {
+    let _disk = storage::fake("public")?;
+    let player = User::factory().create().await?;
+    let location = Location::factory().create().await?;
+    let machine = machine_at(&location).await?;
+
+    app.post("/scores")
+        .acting_as(&player)
+        .with_session(playing_at(&location))
+        .attach("proof_image", Attachment::fake_image("proof.png", 4, 4))
+        .form([
+            ("machine_id", machine.id.to_string()),
+            ("score", "100".to_owned()),
+            ("client_uuid", "not-a-uuid".to_owned()),
+        ])
+        .await
+        .assert_invalid(&["client_uuid"]);
+
+    app.assert_database_empty("scores").await;
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn the_leaderboard_ranks_everyones_scores_without_their_emails(app: Application) -> laravel::Result<()> {
     let viewer = User::factory().create().await?;
     let admin = User::factory().admin().create().await?;

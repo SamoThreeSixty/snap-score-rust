@@ -1,6 +1,7 @@
 use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::actions;
@@ -21,6 +22,7 @@ pub struct SubmitScore {
     score: i64,
     #[validate(required, image, max_kilobytes(5120))]
     proof_image: UploadedFile,
+    client_uuid: Option<Uuid>,
 }
 
 pub async fn index(session: Session, Query(filters): Query<ScoreFilters>) -> laravel::Result<Page> {
@@ -60,6 +62,14 @@ pub async fn store(
     session: Session,
     Valid(form): Valid<SubmitScore>,
 ) -> laravel::Result<Redirect> {
+    // A queued upload can be retried after the first attempt reached the server but its response
+    // didn't reach the browser. Treat the retry as a success rather than store the score twice.
+    if let Some(uuid) = form.client_uuid
+        && Score::submitted_by(&user, uuid).exists().await?
+    {
+        return Ok(submitted(form.machine_id));
+    }
+
     let location_id: i64 = session.get(active_location::ID).or_abort(404)?;
 
     let machine = Machine::query()
@@ -68,11 +78,15 @@ pub async fn store(
         .first_or_fail()
         .await?;
 
-    actions::scores::submit(&machine, &user, form.score, form.proof_image).await?;
+    actions::scores::submit(&machine, &user, form.score, form.proof_image, form.client_uuid).await?;
 
-    Ok(redirect!(index)
-        .with_query([("machine", machine.id)])
-        .with("status", "Score submitted and awaiting admin validation."))
+    Ok(submitted(machine.id))
+}
+
+fn submitted(machine_id: i64) -> Redirect {
+    redirect!(index)
+        .with_query([("machine", machine_id)])
+        .with("status", "Score submitted and awaiting admin validation.")
 }
 
 async fn leaderboard(machine_id: i64) -> laravel::Result<Vec<Value>> {
