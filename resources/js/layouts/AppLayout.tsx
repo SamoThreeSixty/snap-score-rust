@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import Header from '@/components/Header';
 import { OfflineBanner, StatusMessages } from '@/components/ui';
+import { useScoreQueue } from '@/scoreQueue';
 import type { SharedProps } from '@/types';
 
 const adminMenu = [
@@ -34,9 +35,29 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             />
             <main className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
                 <OfflineBanner />
+                <QueuedScoresNotice />
                 <StatusMessages />
                 {children}
             </main>
         </div>
+    );
+}
+
+function QueuedScoresNotice() {
+    const { url } = usePage();
+    const { scores } = useScoreQueue();
+
+    if (scores.length === 0 || url.startsWith('/scores')) {
+        return null;
+    }
+
+    return (
+        <Link
+            href="/scores"
+            className="block rounded-lg border border-neon-yellow/60 bg-neon-yellow/10 px-4 py-3 text-sm text-neon-yellow hover:text-white"
+        >
+            {scores.length === 1 ? '1 score is' : `${scores.length} scores are`} waiting to upload. View on the Scores
+            page.
+        </Link>
     );
 }
