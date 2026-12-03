@@ -2,7 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
 import Header from '@/components/Header';
-import { StatusMessages } from '@/components/ui';
+import { OfflineBanner, StatusMessages } from '@/components/ui';
 import type { SharedProps } from '@/types';
 
 const adminMenu = [
@@ -33,6 +33,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 }
             />
             <main className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
+                <OfflineBanner />
                 <StatusMessages />
                 {children}
             </main>

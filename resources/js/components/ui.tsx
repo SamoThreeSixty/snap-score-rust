@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { type ComponentProps, type ReactNode, useEffect } from 'react';
 
+import { useOffline } from '@/offline';
 import type { SharedProps } from '@/types';
 
 const button =
@@ -111,6 +112,22 @@ export function StatusMessages() {
                 </div>
             )}
         </>
+    );
+}
+
+export function OfflineBanner() {
+    if (!useOffline()) {
+        return null;
+    }
+
+    return (
+        <div
+            role="status"
+            className="rounded-lg border border-neon-yellow/60 bg-neon-yellow/10 px-4 py-3 text-sm text-neon-yellow"
+        >
+            You're offline. Showing what was last saved on this device; pages you haven't opened before need a
+            connection.
+        </div>
     );
 }
 

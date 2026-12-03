@@ -1,6 +1,10 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/react';
 
+import { setUpOffline } from '@/offline';
+
+setUpOffline();
+
 void createInertiaApp({
     serverHead: true,
     progress: {
