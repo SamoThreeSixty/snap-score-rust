@@ -4,6 +4,14 @@ import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { Field, field, fileField, InputError, PageTitle, PrimaryButton } from '@/components/ui';
 import { compressImage, formatBytes } from '@/images';
 import AppLayout from '@/layouts/AppLayout';
+import {
+    discardQueuedScore,
+    flushScoreQueue,
+    type QueuedScore,
+    queueScore,
+    retryQueuedScore,
+    useScoreQueue,
+} from '@/scoreQueue';
 import type { SharedProps } from '@/types';
 
 interface Props {
@@ -23,6 +31,7 @@ export default function Index({ machines, machine_id: machineId, leaderboard }: 
     const { auth, active_location: location } = usePage<SharedProps>().props;
     const [fileInputKey, setFileInputKey] = useState(0);
     const [compressing, setCompressing] = useState(false);
+    const [savedForLater, setSavedForLater] = useState(false);
     const selection = useRef(0);
     const form = useForm<{ machine_id: string; score: string; proof_image: File | null }>({
         machine_id: machineId?.toString() ?? '',
@@ -61,16 +70,64 @@ export default function Index({ machines, machine_id: machineId, leaderboard }: 
         }
     }
 
+    function resetForm() {
+        form.setData((data) => ({ ...data, score: '', proof_image: null }));
+        setFileInputKey((key) => key + 1);
+    }
+
     function submit(event: SubmitEvent) {
         event.preventDefault();
+        setSavedForLater(false);
+
+        if (!navigator.onLine) {
+            void saveForLater();
+            return;
+        }
 
         form.post('/scores', {
             preserveScroll: true,
-            onSuccess: () => {
-                form.setData((data) => ({ ...data, score: '', proof_image: null }));
-                setFileInputKey((key) => key + 1);
+            onSuccess: resetForm,
+            onNetworkError: () => {
+                void saveForLater();
+                return false;
             },
         });
+    }
+
+    // The server can't check the form while there's no connection, so catch what we can here.
+    async function saveForLater() {
+        const { machine_id: id, score, proof_image: image } = form.data;
+        const value = Number(score);
+        const machine = machines.find((candidate) => candidate.id.toString() === id);
+        const errors: Partial<Record<keyof typeof form.data, string>> = {};
+
+        if (!machine) {
+            errors.machine_id = 'Select a machine.';
+        }
+        if (score === '' || !Number.isInteger(value) || value < 0 || value > 999_999_999) {
+            errors.score = 'Enter a whole number from 0 to 999,999,999.';
+        }
+        if (!image) {
+            errors.proof_image = 'Add a photo of your score.';
+        }
+
+        form.clearErrors();
+        if (!machine || !image || Object.keys(errors).length > 0) {
+            form.setError(errors);
+            return;
+        }
+
+        await queueScore({
+            username: auth.user?.username ?? '',
+            location,
+            machineId: machine.id,
+            machineName: machine.name,
+            score: value,
+            image,
+            imageName: image.name,
+        });
+        resetForm();
+        setSavedForLater(true);
     }
 
     return (
@@ -139,6 +196,13 @@ export default function Index({ machines, machine_id: machineId, leaderboard }: 
                     </PrimaryButton>
                 </form>
 
+                {savedForLater && (
+                    <p role="status" className="mt-4 text-sm text-neon-yellow">
+                        No signal, so your score is saved on this device. It will upload automatically once you're back
+                        online.
+                    </p>
+                )}
+
                 {preview && (
                     <figure className="mt-4 max-w-xs overflow-hidden rounded-lg border border-neon-cyan/50 bg-void/80">
                         <img src={preview} alt="Proof preview" className="h-40 w-full object-cover" />
@@ -148,6 +212,8 @@ export default function Index({ machines, machine_id: machineId, leaderboard }: 
                     </figure>
                 )}
             </section>
+
+            <QueuedScores />
 
             <section className="rounded-lg border border-slate-dark bg-surface p-6">
                 <h2 className="mb-4 font-arcade text-base font-bold tracking-wider text-neon-cyan text-glow-cyan">
@@ -162,6 +228,77 @@ export default function Index({ machines, machine_id: machineId, leaderboard }: 
                 )}
             </section>
         </AppLayout>
+    );
+}
+
+function QueuedScores() {
+    const { scores, sending } = useScoreQueue();
+
+    if (scores.length === 0) {
+        return null;
+    }
+
+    return (
+        <section className="rounded-lg border border-neon-yellow/50 bg-surface p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-arcade text-base font-bold tracking-wider text-neon-yellow">WAITING TO UPLOAD</h2>
+                <button
+                    type="button"
+                    onClick={() => void flushScoreQueue()}
+                    disabled={sending}
+                    className="rounded-full border border-neon-cyan/70 px-3 py-1 text-xs text-neon-cyan hover:text-white disabled:opacity-50"
+                >
+                    {sending ? 'Sending…' : 'Send now'}
+                </button>
+            </div>
+            <ul className="space-y-3">
+                {scores.map((score) => (
+                    <QueuedScoreRow key={score.id} score={score} />
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+function QueuedScoreRow({ score }: { score: QueuedScore }) {
+    const preview = usePreview(score.image);
+    const action = 'rounded-full border px-3 py-1 text-xs hover:text-white';
+
+    return (
+        <li className="flex flex-wrap items-center gap-4 rounded-lg border border-slate-dark p-3 text-sm">
+            {preview && <img src={preview} alt="" className="h-12 w-12 rounded object-cover" />}
+            <div className="min-w-0 flex-1">
+                <p>
+                    <span className="font-semibold text-neon-yellow">{score.score.toLocaleString('en-US')}</span> on{' '}
+                    {score.machineName}
+                </p>
+                <p className={score.error ? 'text-hot-red' : 'text-dim-white'}>
+                    {score.error ?? `Saved ${new Date(score.queuedAt).toLocaleString()} · waiting for signal`}
+                </p>
+            </div>
+            <div className="flex gap-2">
+                {score.error && (
+                    <button
+                        type="button"
+                        onClick={() => void retryQueuedScore(score)}
+                        className={`${action} border-neon-cyan/70 text-neon-cyan`}
+                    >
+                        Retry
+                    </button>
+                )}
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (window.confirm('Discard this score? It hasn’t been uploaded.')) {
+                            void discardQueuedScore(score);
+                        }
+                    }}
+                    className={`${action} border-slate-dark text-dim-white`}
+                >
+                    Discard
+                </button>
+            </div>
+        </li>
     );
 }
 
@@ -216,7 +353,7 @@ function Leaderboard({ rows }: { rows: Props['leaderboard'] }) {
     );
 }
 
-function usePreview(file: File | null) {
+function usePreview(file: Blob | null) {
     const [preview, setPreview] = useState<string | null>(null);
 
     useEffect(() => {
