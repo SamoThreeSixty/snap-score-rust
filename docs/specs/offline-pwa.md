@@ -144,7 +144,6 @@ To reset a device, use DevTools → Application → Storage → "Clear site data
 1. **Offline score queue.** Save submissions (score, machine and photo blob) in IndexedDB with a
    client-generated UUID, show them as pending, and send them when the connection returns. On the
    server, add a unique `client_uuid` column so a retried upload doesn't create a duplicate score.
-2. **Client-side photo compression.** Resize proof photos to about 1600 px WebP/JPEG before upload, to
-   cut upload size from megabytes to a few hundred KB.
+2. ~~**Client-side photo compression.**~~ Done, see [photo-compression.md](photo-compression.md).
 3. **Partial reloads and prefetching.** Use `only: ['leaderboard']` when switching machines, and
    `<Link prefetch>` for the most-used pages.

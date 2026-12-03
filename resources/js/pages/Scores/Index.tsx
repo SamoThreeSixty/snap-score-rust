@@ -1,7 +1,8 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { type SubmitEvent, useEffect, useState } from 'react';
+import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 
 import { Field, field, fileField, InputError, PageTitle, PrimaryButton } from '@/components/ui';
+import { compressImage, formatBytes } from '@/images';
 import AppLayout from '@/layouts/AppLayout';
 import type { SharedProps } from '@/types';
 
@@ -21,6 +22,8 @@ interface Props {
 export default function Index({ machines, machine_id: machineId, leaderboard }: Props) {
     const { auth, active_location: location } = usePage<SharedProps>().props;
     const [fileInputKey, setFileInputKey] = useState(0);
+    const [compressing, setCompressing] = useState(false);
+    const selection = useRef(0);
     const form = useForm<{ machine_id: string; score: string; proof_image: File | null }>({
         machine_id: machineId?.toString() ?? '',
         score: '',
@@ -37,6 +40,24 @@ export default function Index({ machines, machine_id: machineId, leaderboard }: 
                 { machine: id },
                 { only: ['machine_id', 'leaderboard'], preserveState: true, preserveScroll: true, replace: true },
             );
+        }
+    }
+
+    async function selectImage(file: File | undefined) {
+        const current = ++selection.current;
+        form.setData('proof_image', null);
+
+        if (!file) {
+            return;
+        }
+
+        setCompressing(true);
+        const image = await compressImage(file);
+
+        // A newer pick replaced this one while it was compressing.
+        if (current === selection.current) {
+            setCompressing(false);
+            form.setData('proof_image', image);
         }
     }
 
@@ -108,20 +129,22 @@ export default function Index({ machines, machine_id: machineId, leaderboard }: 
                             id="proof_image"
                             type="file"
                             accept="image/*"
-                            onChange={(event) => form.setData('proof_image', event.target.files?.[0] ?? null)}
+                            onChange={(event) => void selectImage(event.target.files?.[0])}
                             className={fileField}
                         />
                         <InputError message={form.errors.proof_image} />
                     </div>
-                    <PrimaryButton className="w-full md:mt-6" disabled={form.processing}>
-                        Add Score
+                    <PrimaryButton className="w-full md:mt-6" disabled={form.processing || compressing}>
+                        {compressing ? 'Preparing…' : 'Add Score'}
                     </PrimaryButton>
                 </form>
 
                 {preview && (
                     <figure className="mt-4 max-w-xs overflow-hidden rounded-lg border border-neon-cyan/50 bg-void/80">
                         <img src={preview} alt="Proof preview" className="h-40 w-full object-cover" />
-                        <figcaption className="px-3 py-2 text-xs text-dim-white">Proof preview</figcaption>
+                        <figcaption className="px-3 py-2 text-xs text-dim-white">
+                            Proof preview · {formatBytes(form.data.proof_image?.size ?? 0)}
+                        </figcaption>
                     </figure>
                 )}
             </section>
