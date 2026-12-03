@@ -3,7 +3,9 @@ use laravel::head::Head;
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::auth::{password_confirmations, password_resets, registrations, sessions, verification};
+use crate::http::handlers::auth::{
+    password_confirmations, password_resets, registrations, sessions, social, verification,
+};
 use crate::http::handlers::{active_location, admin, dashboard, home, locations, passwords, profile, scores};
 use crate::http::middleware::{ensure_admin, ensure_location_selected};
 
@@ -28,6 +30,8 @@ fn auth(route: &mut Router) {
         route.post("/register", registrations::store);
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);
+        route.get("/auth/{provider}/redirect", social::redirect);
+        route.get("/auth/{provider}/callback", social::callback);
         route.get("/forgot-password", password_resets::create);
         route
             .post("/forgot-password", password_resets::store)
