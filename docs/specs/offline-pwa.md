@@ -16,7 +16,7 @@ Players can also install it on their home screen like a native app.
 
 ### Out of scope (see [Future work](#future-work))
 
-- Submitting scores while offline. A submission still needs a connection.
+- Submitting scores while offline. This is covered separately in [offline-score-queue.md](offline-score-queue.md).
 - Admin workflows. They're cached like any other page but aren't designed for offline use.
 
 ## Behaviour
@@ -141,9 +141,7 @@ To reset a device, use DevTools → Application → Storage → "Clear site data
 
 ## Future work
 
-1. **Offline score queue.** Save submissions (score, machine and photo blob) in IndexedDB with a
-   client-generated UUID, show them as pending, and send them when the connection returns. On the
-   server, add a unique `client_uuid` column so a retried upload doesn't create a duplicate score.
+1. ~~**Offline score queue.**~~ Done, see [offline-score-queue.md](offline-score-queue.md).
 2. ~~**Client-side photo compression.**~~ Done, see [photo-compression.md](photo-compression.md).
 3. **Partial reloads and prefetching.** Use `only: ['leaderboard']` when switching machines, and
    `<Link prefetch>` for the most-used pages.
