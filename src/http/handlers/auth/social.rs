@@ -41,6 +41,14 @@ async fn find_or_create_user(profile: &social::User) -> laravel::Result<Result<U
     let email = email.to_lowercase();
 
     if let Some(mut user) = User::first_where(User::email.eq(&email)).await? {
+        // An unverified address on an account another Google login owns proves nothing: its owner
+        // can type any address into their profile, and merging would hand them this person's account.
+        if user.email_verified_at.is_none() && user.provider.is_some() {
+            return Ok(Err(
+                "That email address is waiting to be confirmed on another account, so it can't sign in with Google.",
+            ));
+        }
+
         // Someone may have registered this address without owning it, so their password can't survive the link.
         if user.email_verified_at.is_none() {
             update!(user {

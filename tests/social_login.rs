@@ -1,6 +1,7 @@
 use app::models::{Location, User};
 use laravel::auth::social::{self, Provider};
 use laravel::http::client;
+use laravel::mail;
 use laravel::testing::prelude::*;
 
 fn app_with_google() -> Application {
@@ -164,6 +165,59 @@ async fn linking_an_unverified_account_clears_its_password(app: Application) -> 
     let user = User::find_or_fail(user.id).await?;
     assert!(!user.has_password());
     assert!(user.email_verified_at.is_some());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unconfirmed_email_on_another_google_account_cannot_be_taken_over(app: Application) -> laravel::Result<()> {
+    let _mail = mail::fake();
+    let location = Location::factory().create().await?;
+    let session = json!({
+        "active_location_id": location.id,
+        "active_location_name": location.name,
+    });
+
+    let attacker = {
+        let _social = social::fake().with(
+            Provider::GOOGLE,
+            social::User::fake("google-attacker").verified_email("attacker@example.com"),
+        );
+        app.get("/auth/google/callback").await.assert_authenticated();
+
+        User::first_where(User::email.eq("attacker@example.com"))
+            .await?
+            .expect("attacker signed up")
+    };
+
+    app.patch("/profile")
+        .acting_as(&attacker)
+        .with_session(session)
+        .form([
+            ("name", attacker.name.as_str()),
+            ("username", attacker.username.as_str()),
+            ("email", "victim@example.com"),
+        ])
+        .await
+        .assert_redirect();
+
+    let _social = social::fake().with(
+        Provider::GOOGLE,
+        social::User::fake("google-victim").verified_email("victim@example.com"),
+    );
+
+    app.get("/auth/google/callback")
+        .await
+        .assert_redirect_to("/login")
+        .assert_session_has(
+            "error_status",
+            "That email address is waiting to be confirmed on another account, so it can't sign in with Google.",
+        )
+        .assert_guest();
+
+    let attacker = User::find_or_fail(attacker.id).await?;
+    assert_eq!(attacker.provider_id.as_deref(), Some("google-attacker"));
+    assert!(attacker.email_verified_at.is_none());
 
     Ok(())
 }
