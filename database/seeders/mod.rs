@@ -6,6 +6,10 @@ use laravel::prelude::*;
 
 use crate::models::{Location, LocationMachine, Machine, MachineManufacturer, Score, User};
 
+mod arcade_showcase;
+
+pub use arcade_showcase::arcade_showcase;
+
 #[seeder(default, without_events)]
 pub async fn database() -> laravel::Result<()> {
     let admin = user("ADM", "Arcade Admin", "admin@snapscore.local", true).await?;
