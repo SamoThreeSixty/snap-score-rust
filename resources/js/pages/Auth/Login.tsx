@@ -1,9 +1,9 @@
 import { Form, Link } from '@inertiajs/react';
 
-import { Field, PrimaryButton } from '@/components/ui';
+import { Field, GoogleLogin, PrimaryButton } from '@/components/ui';
 import GuestLayout from '@/layouts/GuestLayout';
 
-export default function Login() {
+export default function Login({ google_login }: { google_login: boolean }) {
     return (
         <GuestLayout title="LOGIN">
             <Form action="/login" method="post" resetOnError={['password']} className="space-y-5">
@@ -38,6 +38,7 @@ export default function Login() {
                         <PrimaryButton className="w-full" disabled={processing}>
                             Log In
                         </PrimaryButton>
+                        <GoogleLogin available={google_login} />
                         <p className="text-center text-sm text-dim-white">
                             Don&apos;t have an account?{' '}
                             <Link href="/register" className="text-neon-cyan hover:text-white">
