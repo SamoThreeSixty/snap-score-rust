@@ -1,12 +1,13 @@
 use laravel::auth::Auth;
 use laravel::hash::Password;
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
+use crate::social::GoogleLogin;
 
 #[laravel::input]
 #[validate(anyone)]
@@ -21,8 +22,8 @@ pub struct Login {
 }
 
 #[laravel::auth::page(login)]
-pub async fn create() -> Page {
-    inertia::render("Auth/Login", ())
+pub async fn create(google: Inject<GoogleLogin>) -> Page {
+    inertia::render("Auth/Login", props! { google_login => google.available })
 }
 
 pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Result<Redirect> {
