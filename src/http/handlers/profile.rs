@@ -3,8 +3,10 @@ use laravel::hash::Password;
 use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
+use laravel::validation::invalid;
 
 use crate::actions::media;
+use crate::http::handlers::passwords;
 use crate::models::{Score, User};
 
 #[laravel::input(fills = User)]
@@ -29,9 +31,7 @@ pub struct UpdateProfile {
 #[laravel::input]
 #[validate(authenticated, form = "delete_user")]
 pub struct DeleteAccount {
-    #[validate(required, current_password)]
-    #[allow(dead_code)]
-    password: Password,
+    password: Option<Password>,
 }
 
 pub async fn show() -> Page {
@@ -62,8 +62,12 @@ pub async fn update(
 pub async fn destroy(
     auth: Auth<User>,
     Authenticated(user): Authenticated<User>,
-    Valid(_): Valid<DeleteAccount>,
+    Valid(form): Valid<DeleteAccount>,
 ) -> laravel::Result<Redirect> {
+    if !passwords::confirms_password(&auth, &user, form.password.as_ref()).await? {
+        invalid!(password => "The password is incorrect.");
+    }
+
     let proofs = media::for_scores(user.scores().pluck(Score::id).await?).await?;
 
     auth.logout().await?;
