@@ -12,6 +12,7 @@ export interface AuthUser {
     username: string;
     email: string;
     is_admin: boolean;
+    has_password: boolean;
 }
 
 export interface Location {

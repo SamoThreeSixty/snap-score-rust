@@ -69,6 +69,8 @@ function ProfileForm() {
 }
 
 function PasswordForm() {
+    const hasPassword = usePage<SharedProps>().props.auth.user?.has_password ?? true;
+
     return (
         <Form
             action="/password"
@@ -81,17 +83,26 @@ function PasswordForm() {
         >
             {({ errors, processing }) => (
                 <>
-                    <Heading
-                        title="Update Password"
-                        text="Ensure your account is using a long, random password to stay secure."
-                    />
-                    <Field
-                        label="Current Password"
-                        name="current_password"
-                        type="password"
-                        autoComplete="current-password"
-                        error={errors.current_password}
-                    />
+                    {hasPassword ? (
+                        <>
+                            <Heading
+                                title="Update Password"
+                                text="Ensure your account is using a long, random password to stay secure."
+                            />
+                            <Field
+                                label="Current Password"
+                                name="current_password"
+                                type="password"
+                                autoComplete="current-password"
+                                error={errors.current_password}
+                            />
+                        </>
+                    ) : (
+                        <Heading
+                            title="Set a Password"
+                            text="You sign in with Google. Set a password if you'd also like to log in with your email."
+                        />
+                    )}
                     <Field
                         label="New Password"
                         name="password"
@@ -114,6 +125,7 @@ function PasswordForm() {
 }
 
 function DeleteAccount() {
+    const hasPassword = usePage<SharedProps>().props.auth.user?.has_password ?? true;
     const [confirming, setConfirming] = useState(false);
     const close = useCallback(() => setConfirming(false), []);
 
@@ -141,18 +153,20 @@ function DeleteAccount() {
                         {({ errors, processing }) => (
                             <>
                                 <p className="text-sm text-dim-white">
-                                    This permanently deletes your account, scores and proof images. Enter your password
-                                    to confirm.
+                                    This permanently deletes your account, scores and proof images.
+                                    {hasPassword && ' Enter your password to confirm.'}
                                 </p>
-                                <Field
-                                    label="Password"
-                                    name="password"
-                                    id="delete_password"
-                                    type="password"
-                                    autoFocus
-                                    autoComplete="current-password"
-                                    error={errors.password}
-                                />
+                                {hasPassword && (
+                                    <Field
+                                        label="Password"
+                                        name="password"
+                                        id="delete_password"
+                                        type="password"
+                                        autoFocus
+                                        autoComplete="current-password"
+                                        error={errors.password}
+                                    />
+                                )}
                                 <div className="flex justify-end gap-3">
                                     <SecondaryButton onClick={close}>Cancel</SecondaryButton>
                                     <DangerButton disabled={processing}>Delete Account</DangerButton>

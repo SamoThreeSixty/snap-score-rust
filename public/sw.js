@@ -15,9 +15,11 @@ const MAX_IMAGES = 80;
 
 // Paths whose responses must never be stored: one-time tokens in the URL, or flows that only make
 // sense online.
-const NEVER_CACHE = [/^\/verify-email\//, /^\/reset-password\//, /^\/confirm-password/, /^\/up$/];
+const NEVER_CACHE = [/^\/verify-email\//, /^\/reset-password\//, /^\/confirm-password/, /^\/auth\//, /^\/up$/];
 // Requests that change who is signed in, after which every cached page belongs to someone else.
 const SESSION_CHANGES = ['/login', '/logout', '/register'];
+// Social login signs the user in on a GET, when the provider sends them back.
+const SOCIAL_CALLBACK = /^\/auth\/[^/]+\/callback$/;
 
 self.addEventListener('install', (event) => {
     event.waitUntil(precache().then(() => self.skipWaiting()));
@@ -36,10 +38,16 @@ self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
-    if (request.method !== 'GET') {
-        if (url.origin === self.location.origin && SESSION_CHANGES.includes(url.pathname)) {
+    if (url.origin === self.location.origin) {
+        const changesSession =
+            request.method === 'GET' ? SOCIAL_CALLBACK.test(url.pathname) : SESSION_CHANGES.includes(url.pathname);
+
+        if (changesSession) {
             event.waitUntil(Promise.all([caches.delete(DOCUMENTS), caches.delete(PAGE_DATA)]));
         }
+    }
+
+    if (request.method !== 'GET') {
         return;
     }
 

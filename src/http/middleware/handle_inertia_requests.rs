@@ -15,6 +15,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "username": user.username,
                 "email": user.email,
                 "is_admin": user.is_admin,
+                "has_password": user.has_password(),
             })
         });
         let session = request.session().ok();

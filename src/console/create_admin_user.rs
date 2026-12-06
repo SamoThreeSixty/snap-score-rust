@@ -57,7 +57,7 @@ pub async fn create_admin_user(
         }
     };
 
-    let Some(username) = available_username(&name, &email).await? else {
+    let Some(username) = User::available_username(&name, &email).await? else {
         console.error("Every arcade tag for that name is taken. Try another name.");
 
         return Ok(1);
@@ -80,33 +80,4 @@ pub async fn create_admin_user(
 
 fn is_long_enough(password: &str) -> bool {
     password.chars().count() >= MIN_PASSWORD_LENGTH
-}
-
-async fn available_username(name: &str, email: &str) -> laravel::Result<Option<String>> {
-    let base = [name, email.split('@').next().unwrap_or_default(), "ADM"]
-        .into_iter()
-        .map(tag_letters)
-        .find(|letters| !letters.is_empty())
-        .unwrap_or_default();
-
-    let preferred = format!("{base:X<3}");
-    let one_digit = (0..=9).map(|suffix| format!("{base:.2}{suffix}"));
-    let two_digits = (0..=99).map(|suffix| format!("{base:.1}{suffix:02}"));
-
-    for candidate in std::iter::once(preferred).chain(one_digit).chain(two_digits) {
-        // A one-letter name can't fill three characters with a single digit...
-        if candidate.len() == 3 && User::first_where(User::username.eq(&candidate)).await?.is_none() {
-            return Ok(Some(candidate));
-        }
-    }
-
-    Ok(None)
-}
-
-fn tag_letters(text: &str) -> String {
-    text.chars()
-        .filter(char::is_ascii_alphanumeric)
-        .take(3)
-        .collect::<String>()
-        .to_uppercase()
 }

@@ -1,6 +1,6 @@
 use laravel::auth::{Auth, EmailVerification};
 use laravel::hash::Password;
-use laravel::inertia::{self, Page};
+use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
@@ -8,6 +8,7 @@ use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
+use crate::social::GoogleLogin;
 
 #[laravel::input(fills = User)]
 #[validate(anyone)]
@@ -30,8 +31,8 @@ pub struct Register {
     password: Password,
 }
 
-pub async fn create() -> Page {
-    inertia::render("Auth/Register", ())
+pub async fn create(google: Inject<GoogleLogin>) -> Page {
+    inertia::render("Auth/Register", props! { google_login => google.available })
 }
 
 pub async fn store(
