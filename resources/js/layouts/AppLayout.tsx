@@ -11,7 +11,7 @@ const adminMenu = [
     { href: '/admin/scores', label: 'Score Approvals' },
 ];
 
-export default function AppLayout({ children }: { children: ReactNode }) {
+export default function AppLayout({ children, compact = false }: { children: ReactNode; compact?: boolean }) {
     const { auth, active_location: location } = usePage<SharedProps>().props;
 
     return (
@@ -33,7 +33,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     )
                 }
             />
-            <main className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8">
+            <main className={`mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8 ${compact ? 'py-4 lg:py-8' : 'py-10'}`}>
                 <OfflineBanner />
                 <QueuedScoresNotice />
                 <StatusMessages />

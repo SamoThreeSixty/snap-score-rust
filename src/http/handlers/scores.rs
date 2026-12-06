@@ -48,7 +48,14 @@ pub async fn index(session: Session, Query(filters): Query<ScoreFilters>) -> lar
 
     let machines: Vec<Value> = machines
         .iter()
-        .map(|machine| json!({ "id": machine.id, "name": machine.name }))
+        .map(|machine| {
+            json!({
+                "id": machine.id,
+                "name": machine.name,
+                "game_title": machine.game_title,
+                "image_url": machine.image_url,
+            })
+        })
         .collect();
 
     Ok(inertia::render(

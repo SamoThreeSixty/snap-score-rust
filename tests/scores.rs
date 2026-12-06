@@ -1,6 +1,7 @@
 use app::actions;
 use app::models::{Location, LocationMachine, Machine, Media, Score, User};
 use laravel::http::client::Attachment;
+use laravel::model::update;
 use laravel::storage;
 use laravel::testing::prelude::*;
 
@@ -249,7 +250,9 @@ async fn the_leaderboard_ranks_everyones_scores_without_their_emails(app: Applic
     let first = User::factory().create().username("AAA").await?;
     let second = User::factory().create().username("BBB").await?;
     let location = Location::factory().create().await?;
-    let machine = machine_at(&location).await?;
+    let mut machine = machine_at(&location).await?;
+    let photo_url = "https://example.com/cabinet.jpg";
+    update!(machine { image_url: photo_url }).await?;
 
     Score::factory()
         .validated_by(&admin)
@@ -273,6 +276,8 @@ async fn the_leaderboard_ranks_everyones_scores_without_their_emails(app: Applic
         .assert_inertia()
         .component("Scores/Index")
         .equals("machine_id", machine.id)
+        .equals("machines.0.game_title", machine.game_title.as_str())
+        .equals("machines.0.image_url", photo_url)
         .equals("leaderboard.0.username", "AAA")
         .equals("leaderboard.0.validated", false)
         .equals("leaderboard.1.username", "BBB")
