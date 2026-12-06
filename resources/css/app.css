@@ -11,6 +11,8 @@
         'Figtree', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
     --font-arcade: 'Orbitron', monospace;
+    --font-score-display: 'Barlow Condensed', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    --font-score-number: 'IBM Plex Mono', ui-monospace, monospace;
 
     --color-void: #0a0a0f;
     --color-surface: #10101e;
